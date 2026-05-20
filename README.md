@@ -1,4 +1,4 @@
-## Discord Anime Finale Notifier Bot
+## Discord Anime Finale Notif Bot
 
 TypeScript Discord bot that scans AniList for anime that *just finished airing* and posts an embed to your configured server channel.
 
