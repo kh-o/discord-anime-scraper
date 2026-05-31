@@ -1,5 +1,6 @@
 import { AniListMedia, fetchRecentlyFinishedAnime, searchAnimeByTitle } from "./anilist";
 import { AniListFuzzyDate, fuzzyDateToUtcMs, isWithinCompletionWindow, nowUtcMs } from "../utils/time";
+import type { CountryCode } from "../utils/constants";
 
 function dateToFuzzyIntUtc(date: Date): number {
   const year = date.getUTCFullYear();
@@ -21,6 +22,8 @@ export async function getAnimeByTitle(title: string): Promise<AniListMedia | nul
 export async function listCompletedAnimeWithinDays(options: {
   days: number;
   genres?: string[];
+  formats?: string[];
+  countries?: CountryCode[];
   mode?: GenreMode;
   limit?: number;
 }): Promise<AniListMedia[]> {
@@ -29,6 +32,8 @@ export async function listCompletedAnimeWithinDays(options: {
   const limit = options.limit ?? 15;
   const mode = options.mode ?? "OR";
   const wantedGenres = (options.genres ?? []).map((g) => g.trim()).filter(Boolean);
+  const wantedFormats = (options.formats ?? []).map((f) => f.trim().toUpperCase()).filter(Boolean);
+  const wantedCountries = options.countries ?? [];
 
   const collected: AniListMedia[] = [];
   let page = 1;
@@ -40,6 +45,16 @@ export async function listCompletedAnimeWithinDays(options: {
     page += 1;
 
     for (const media of res.media) {
+      // Filter by country if specified
+      if (wantedCountries.length && !wantedCountries.includes(media.countryOfOrigin as CountryCode)) {
+        continue;
+      }
+
+      // Filter by format if specified
+      if (wantedFormats.length && !(media.format && wantedFormats.includes(media.format.toUpperCase()))) {
+        continue;
+      }
+
       if (!wantedGenres.length) {
         collected.push(media);
         if (collected.length >= limit) break;
@@ -59,6 +74,8 @@ export async function listCompletedAnimeWithinDays(options: {
     }
   }
 
+  // Sort by averageScore descending (nulls treated as -1 to place at the end)
+  collected.sort((a, b) => (b.averageScore ?? -1) - (a.averageScore ?? -1));
   return collected.slice(0, limit);
 }
 
@@ -94,4 +111,3 @@ export async function fetchAnimeInNotificationWindow(): Promise<AniListMedia[]> 
 
   return results;
 }
-
