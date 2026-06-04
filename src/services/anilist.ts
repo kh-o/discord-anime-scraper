@@ -1,6 +1,5 @@
 import { AniListFuzzyDate } from "../utils/time";
-
-const ANILIST_ENDPOINT = "https://graphql.anilist.co";
+import { ANILIST_ENDPOINT, MEDIA_FIELDS } from "../utils/constants";
 
 export type AniListMediaFormat = "TV" | "ONA" | "OVA";
 export type AniListMediaStatus = "FINISHED" | string;
@@ -10,9 +9,11 @@ export type AniListMedia = {
   title: { romaji?: string | null; english?: string | null };
   description?: string | null;
   genres: string[];
+  countryOfOrigin?: string | null;
   status?: AniListMediaStatus | null;
   episodes?: number | null;
   averageScore?: number | null;
+  popularity?: number | null;
   format?: AniListMediaFormat | null;
   endDate?: AniListFuzzyDate | null;
   coverImage?: { large?: string | null } | null;
@@ -44,20 +45,6 @@ async function anilistRequest<TData, TVars extends Record<string, unknown>>(
   if (!json.data) throw new Error("AniList GraphQL: missing data");
   return json.data;
 }
-
-const MEDIA_FIELDS = `
-  id
-  title { romaji english }
-  description(asHtml: true)
-  genres
-  status
-  episodes
-  averageScore
-  format
-  endDate { year month day }
-  coverImage { large }
-  siteUrl
-`;
 
 export async function searchAnimeByTitle(title: string): Promise<AniListMedia | null> {
   const query = `
@@ -92,7 +79,7 @@ export async function fetchRecentlyFinishedAnime(options: {
           format_in: [TV, ONA, OVA],
           endDate_greater: $endDateGreater,
           endDate_lesser: $endDateLesser,
-          sort: END_DATE_DESC
+          sort: SCORE_DESC
         ) {
           ${MEDIA_FIELDS}
         }
@@ -112,4 +99,3 @@ export async function fetchRecentlyFinishedAnime(options: {
 
   return { media: data.Page.media, hasNextPage: data.Page.pageInfo.hasNextPage };
 }
-

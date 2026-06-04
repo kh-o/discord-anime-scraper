@@ -47,6 +47,7 @@ export function buildAnimeDetailEmbed(media: AniListMedia): EmbedBuilder {
       { name: "Status", value: media.status ?? "Unknown", inline: true },
       { name: "Episodes", value: String(media.episodes ?? "Unknown"), inline: true },
       { name: "Average Score", value: String(media.averageScore ?? "Unknown"), inline: true },
+      { name: "Popularity", value: media.popularity ? media.popularity.toLocaleString() : "Unknown", inline: true },
     );
   const cover = media.coverImage?.large ?? null;
   if (cover) embed.setThumbnail(cover);
